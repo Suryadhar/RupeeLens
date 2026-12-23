@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RupeeLens</string>
+    <string name="notification_listener_label">RupeeLens PhonePe &amp; Bank Alert Reader</string>
+    <string name="widget_dashboard_label">RupeeLens Expense Tracker</string>
+    <string name="widget_dashboard_description">Track monthly spend across ICICI Card, Axis Card &amp; PhonePe UPI right on your home screen.</string>
+    <string name="widget_compact_label">RupeeLens Quick Glance</string>
+    <string name="widget_compact_description">Compact widget showing today\'s and this month\'s spending with quick add.</string>
+</resources>

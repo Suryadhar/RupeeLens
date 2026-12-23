@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Stylized Rupee symbol with crisp emerald/slate look -->
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M36,30h36v6H59.5c2.2,2.2 3.7,5.2 4.1,8.5H72v5.5h-8.3c-1.1,8.6 -8.1,14.5 -17.9,14.5h-2.1L63,80H52.5L35,63.2V58h10.2c6.2,0 10.6,-2.9 11.7,-8H36v-5.5h20.4c-1.2,-4.7 -5.5,-8.5 -11.9,-8.5H36V30z" />
+</vector>
