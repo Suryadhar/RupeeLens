@@ -30,7 +30,7 @@ class GmailApiClient {
         lookbackDays: Int = 90,
         maxMessages: Int = 80
     ): SyncResult = withContext(Dispatchers.IO) {
-        val query = "(from:icicibank.com OR from:axisbank.com OR from:phonepe.com) " +
+        val query = "(from:icicibank.com OR from:axisbank.com OR from:phonepe.com OR from:hdfcbank.net OR from:hdfcbank.com OR from:sbi.co.in OR from:kotak.com OR subject:PhonePe OR subject:UPI) " +
             "(debited OR spent OR transaction OR \"used for\" OR paid) newer_than:${lookbackDays}d"
         val encodedQuery = URLEncoder.encode(query, Charsets.UTF_8.name())
         val listUrl = "https://gmail.googleapis.com/gmail/v1/users/me/messages?q=$encodedQuery&maxResults=$maxMessages"

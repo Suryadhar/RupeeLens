@@ -163,6 +163,42 @@ class ExpenseParsersTest {
     }
 
     @Test
+    fun parsesBankUpiGmailAlertEmail() {
+        val body = "Dear Customer, Rs.640.00 has been debited from account **1234 to VPA apollopharmacy@ybl on 21-12-26. Your UPI transaction reference number is 512345678901."
+        val parsed = GmailEmailParser.parse(
+            fromHeader = "alerts@hdfcbank.net",
+            subject = "View: Account update for your HDFC Bank A/c",
+            rawBody = body,
+            receivedMillis = now
+        )
+        assertNotNull(parsed)
+        parsed!!
+        assertEquals(64000L, parsed.amountPaise)
+        assertEquals(ExpenseSource.PHONEPE_UPI, parsed.source)
+        assertEquals(ExpenseCategory.HEALTH, parsed.category)
+        assertEquals("512345678901", parsed.referenceId)
+    }
+
+    @Test
+    fun importsPhonePeAndBankCsvStatements() {
+        val csv = """
+            Date,Merchant,Source,Type,Amount,Reference ID
+            2026-12-20,"Swiggy",PhonePe UPI,Debit,485.50,UTR11223344
+            2026-12-21,"Amazon Retail",ICICI Credit Card,Debit,2499.00,ICICI998877
+            2026-12-22,"Myntra",Axis Credit Card,Refund,499.00,AXIS554433
+        """.trimIndent()
+        val result = com.rupeelens.tracker.data.export.CsvStatementImporter.parseCsvContent(csv)
+        assertEquals(3, result.scannedRows)
+        assertEquals(3, result.items.size)
+        assertEquals(ExpenseSource.PHONEPE_UPI, result.items[0].source)
+        assertEquals(48550L, result.items[0].amountPaise)
+        assertEquals(ExpenseCategory.FOOD, result.items[0].category)
+        assertEquals(ExpenseSource.ICICI_CARD, result.items[1].source)
+        assertEquals(ExpenseSource.AXIS_CARD, result.items[2].source)
+        assertTrue(result.items[2].isRefundOrCredit)
+    }
+
+    @Test
     fun formatsIndianCurrencyProperly() {
         assertEquals("₹1,24,580", CurrencyFormatter.formatPaise(12458000L))
         assertEquals("₹1,24,580.50", CurrencyFormatter.formatExactPaise(12458050L))

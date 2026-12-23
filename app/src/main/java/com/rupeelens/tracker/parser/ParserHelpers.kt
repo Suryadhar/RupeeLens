@@ -29,7 +29,7 @@ internal object ParserHelpers {
     )
 
     private val REF_ID_REGEX = Regex(
-        """(?:UPI\s*Ref(?:\s*No\.?)?|Ref(?:\s*No\.?)?|UTR(?:\s*No\.?)?|UPI\s*[:/]|TXN\s*(?:ID|No\.?)|Transaction\s*ID)\s*[:#\-]?\s*([A-Z0-9]{8,22})""",
+        """(?:UPI\s*(?:transaction\s*)?(?:Ref(?:erence)?\s*(?:No\.?|Number)?)|Ref(?:erence)?\s*(?:No\.?|Number)?|UTR(?:\s*(?:No\.?|Number))?|UPI\s*[:/]|TXN\s*(?:ID|No\.?)|Transaction\s*ID)\s*(?:is|[:#\-])?\s*([A-Z0-9]{8,22})""",
         RegexOption.IGNORE_CASE
     )
 

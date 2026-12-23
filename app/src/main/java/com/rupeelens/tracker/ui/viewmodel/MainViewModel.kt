@@ -1,12 +1,14 @@
 package com.rupeelens.tracker.ui.viewmodel
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.rupeelens.tracker.RupeeLensApp
 import com.rupeelens.tracker.data.db.ExpenseEntity
 import com.rupeelens.tracker.data.db.SyncLogEntity
 import com.rupeelens.tracker.data.export.CsvExporter
+import com.rupeelens.tracker.data.export.CsvStatementImporter
 import com.rupeelens.tracker.data.model.CategoryTotal
 import com.rupeelens.tracker.data.model.DailyTotal
 import com.rupeelens.tracker.data.model.ExpenseCategory
@@ -244,24 +246,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         statusBanner.value = msg
     }
 
-    fun syncSms() {
+    fun importCsvStatement(uri: Uri) {
         if (isSyncingSms.value) return
         viewModelScope.launch {
             isSyncingSms.value = true
             statusBanner.value = null
-            val days = prefsRepo.state.value.smsLookbackDays
-            val res = app.smsScanner.scanAndImport(repository, days)
+            val res = CsvStatementImporter.importFromUri(app, uri, repository)
             isSyncingSms.value = false
             if (res.errorMessage != null) {
-                statusBanner.value = "SMS sync: ${res.errorMessage}"
+                statusBanner.value = "CSV import: ${res.errorMessage}"
             } else {
-                prefsRepo.setLastSmsSyncMillis(System.currentTimeMillis())
                 WidgetUpdater.updateAll(app)
                 statusBanner.value = if (res.importedCount > 0) {
-                    "Imported ${res.importedCount} new expense${if (res.importedCount == 1) "" else "s"} from ${res.scannedCount} SMS alerts."
+                    "Imported ${res.importedCount} new expense${if (res.importedCount == 1) "" else "s"} from CSV (${res.duplicateCount} dupes skipped)."
                 } else {
-                    "SMS scan complete (${res.scannedCount} messages checked, ${res.duplicateCount} already synced)."
+                    "CSV scanned (${res.scannedCount} rows, ${res.duplicateCount} already imported)."
                 }
+            }
+        }
+    }
+
+    fun importSharedText(rawText: String) {
+        val cleaned = rawText.trim()
+        if (cleaned.isBlank()) return
+        val now = System.currentTimeMillis()
+        val parsed = SmsExpenseParser.parse("SHARED", cleaned, now, IngestionChannel.SMS)
+            ?: GmailEmailParser.parse("alerts@bank.com", "Shared Alert", cleaned, now)
+        if (parsed == null) {
+            statusBanner.value = "Could not detect an expense in the shared message — try Paste Alert in Connect."
+            return
+        }
+        viewModelScope.launch {
+            val inserted = repository.saveParsed(parsed)
+            WidgetUpdater.updateAll(app)
+            statusBanner.value = if (inserted) {
+                "Added ${parsed.merchant} · ${parsed.source.shortName} from shared message."
+            } else {
+                "Already imported: ${parsed.merchant}."
             }
         }
     }

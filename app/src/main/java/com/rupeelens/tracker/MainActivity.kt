@@ -1,8 +1,6 @@
 package com.rupeelens.tracker
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -14,10 +12,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -36,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
@@ -56,17 +53,20 @@ import com.rupeelens.tracker.widget.WidgetUpdater
 class MainActivity : ComponentActivity() {
 
     private val openAddFromWidget = mutableStateOf(false)
+    private val sharedAlertText = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        openAddFromWidget.value = intent?.getBooleanExtra(WidgetUpdater.EXTRA_OPEN_ADD_EXPENSE, false) == true
+        handleIncomingIntent(intent)
 
         setContent {
             RupeeLensTheme(darkTheme = true) {
                 RupeeLensRoot(
                     openAddTrigger = openAddFromWidget.value,
-                    onConsumeAddTrigger = { openAddFromWidget.value = false }
+                    onConsumeAddTrigger = { openAddFromWidget.value = false },
+                    sharedText = sharedAlertText.value,
+                    onConsumeSharedText = { sharedAlertText.value = null }
                 )
             }
         }
@@ -74,8 +74,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent == null) return
         if (intent.getBooleanExtra(WidgetUpdater.EXTRA_OPEN_ADD_EXPENSE, false)) {
             openAddFromWidget.value = true
+        }
+        if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let {
+                sharedAlertText.value = it
+            }
         }
     }
 }
@@ -84,6 +94,8 @@ class MainActivity : ComponentActivity() {
 private fun RupeeLensRoot(
     openAddTrigger: Boolean,
     onConsumeAddTrigger: () -> Unit,
+    sharedText: String?,
+    onConsumeSharedText: () -> Unit,
     viewModel: MainViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -94,12 +106,6 @@ private fun RupeeLensRoot(
     var showAddDialog by remember { mutableStateOf(false) }
     var selectedExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
 
-    var hasSmsPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
-        )
-    }
-
     LaunchedEffect(openAddTrigger) {
         if (openAddTrigger) {
             showAddDialog = true
@@ -107,15 +113,19 @@ private fun RupeeLensRoot(
         }
     }
 
-    val smsPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        val granted = grants[Manifest.permission.READ_SMS] == true
-        hasSmsPermission = granted
-        if (granted) {
-            viewModel.syncSms()
-        } else {
-            viewModel.showMessage("SMS permission denied. You can still use Gmail sync, paste alerts, or add manually.")
+    LaunchedEffect(sharedText) {
+        if (!sharedText.isNullOrBlank()) {
+            viewModel.importSharedText(sharedText)
+            selectedTab = 0
+            onConsumeSharedText()
+        }
+    }
+
+    val csvPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importCsvStatement(uri)
         }
     }
 
@@ -166,6 +176,10 @@ private fun RupeeLensRoot(
                     "Gmail OAuth not configured yet (${err.localizedMessage ?: "setup required"}). See Connect → Gmail setup."
                 )
             }
+    }
+
+    fun launchCsvPicker() {
+        csvPickerLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "application/csv", "text/plain", "*/*"))
     }
 
     Scaffold(
@@ -219,14 +233,8 @@ private fun RupeeLensRoot(
             when (selectedTab) {
                 0 -> DashboardScreen(
                     state = state,
-                    hasSmsPermission = hasSmsPermission,
                     onShiftMonth = viewModel::shiftMonth,
-                    onSyncSms = {
-                        if (hasSmsPermission) viewModel.syncSms()
-                        else smsPermissionLauncher.launch(
-                            arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)
-                        )
-                    },
+                    onImportCsv = ::launchCsvPicker,
                     onSyncGmail = viewModel::syncGmail,
                     onOpenAddExpense = { showAddDialog = true },
                     onOpenTransactionsForSource = { src ->
@@ -261,13 +269,7 @@ private fun RupeeLensRoot(
 
                 3 -> ConnectSettingsScreen(
                     state = state,
-                    hasSmsPermission = hasSmsPermission,
-                    onRequestSmsPermission = {
-                        smsPermissionLauncher.launch(
-                            arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)
-                        )
-                    },
-                    onSyncSms = viewModel::syncSms,
+                    onImportCsv = ::launchCsvPicker,
                     onConnectGmail = ::startGmailAuthorization,
                     onSyncGmail = viewModel::syncGmail,
                     onDisconnectGmail = viewModel::disconnectGmail,

@@ -2,10 +2,12 @@
 
 A native **Kotlin + Jetpack Compose + Material 3 + Room + Jetpack Glance** Android app that tracks expenses across:
 
-- **ICICI Bank Credit Cards** (Gmail alert emails + SMS alerts)
-- **Axis Bank Credit Cards** (Gmail alert emails + SMS alerts)
-- **PhonePe / UPI** (SMS inbox scan + real-time SMS receiver + optional Notification Listener)
+- **ICICI Bank Credit Cards** (Gmail alert emails, CSV statement import, Share-to-RupeeLens)
+- **Axis Bank Credit Cards** (Gmail alert emails, CSV statement import, Share-to-RupeeLens)
+- **PhonePe / UPI** (Gmail UPI debit alert emails, CSV statement import, Share-to-RupeeLens, Paste Alert)
 - **Manual entries** (quick-add from the app or directly from your Home Screen Widget)
+
+> **v1.0.1 is Play Protect & Work Profile–safe:** It only requests `INTERNET` and `ACCESS_NETWORK_STATE` — **no `READ_SMS`, `RECEIVE_SMS`, or Notification Listener permissions** — so it installs cleanly with Google Play Protect turned **ON**. *(The earlier `v1.0.0` release retains automatic SMS & notification listening if you ever need it on a non-MDM phone.)*
 
 ## Features
 

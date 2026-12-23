@@ -24,8 +24,7 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Mail
-import androidx.compose.material.icons.rounded.Sms
-import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -67,9 +66,8 @@ import com.rupeelens.tracker.ui.viewmodel.DashboardUiState
 @Composable
 fun DashboardScreen(
     state: DashboardUiState,
-    hasSmsPermission: Boolean,
     onShiftMonth: (Long) -> Unit,
-    onSyncSms: () -> Unit,
+    onImportCsv: () -> Unit,
     onSyncGmail: () -> Unit,
     onOpenAddExpense: () -> Unit,
     onOpenTransactionsForSource: (ExpenseSource) -> Unit,
@@ -285,11 +283,11 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 QuickActionTile(
-                    icon = Icons.Rounded.Sms,
-                    label = if (state.isSyncingSms) "Scanning..." else "Sync SMS",
-                    subtitle = if (hasSmsPermission) "PhonePe & Cards" else "Grant access",
+                    icon = Icons.Rounded.UploadFile,
+                    label = if (state.isSyncingSms) "Importing..." else "Import CSV",
+                    subtitle = "PhonePe & Banks",
                     busy = state.isSyncingSms,
-                    onClick = if (hasSmsPermission) onSyncSms else onOpenConnect,
+                    onClick = onImportCsv,
                     modifier = Modifier.weight(1f)
                 )
                 QuickActionTile(
@@ -328,19 +326,19 @@ fun DashboardScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Scan your SMS inbox for PhonePe UPI & ICICI/Axis alerts, connect Gmail for credit card emails, or load sample data to explore the dashboard and home widget right away.",
+                            text = "Connect Gmail to sync ICICI, Axis & UPI alert emails, import a PhonePe/bank CSV statement, or Share any SMS alert directly to RupeeLens — zero risky permissions required.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.height(14.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Button(
-                                onClick = onSyncSms,
+                                onClick = onImportCsv,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Scan Messages")
+                                Text("Import CSV")
                             }
                             OutlinedButton(
                                 onClick = onLoadSampleData,
@@ -510,11 +508,7 @@ fun DashboardScreen(
                             .background(EmeraldSoft.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Rounded.Widgets,
-                            contentDescription = null,
-                            tint = EmeraldSoft
-                        )
+                        Icon(Icons.Rounded.Widgets, contentDescription = null, tint = EmeraldSoft)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {

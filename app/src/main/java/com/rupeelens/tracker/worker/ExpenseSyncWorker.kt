@@ -19,11 +19,6 @@ class ExpenseSyncWorker(
         val app = applicationContext as? RupeeLensApp ?: return Result.failure()
         val prefs = app.preferences.state.value
 
-        if (app.smsScanner.hasSmsPermission()) {
-            app.smsScanner.scanAndImport(app.repository, lookbackDays = 30)
-            app.preferences.setLastSmsSyncMillis(System.currentTimeMillis())
-        }
-
         val token = app.preferences.getGmailAccessToken()
         if (!token.isNullOrBlank()) {
             val res = app.gmailClient.syncExpenseEmails(token, app.repository, lookbackDays = 30)

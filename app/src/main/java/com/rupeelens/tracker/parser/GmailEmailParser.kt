@@ -101,8 +101,15 @@ object GmailEmailParser {
                     if (b.contains("phonepe")) ExpenseSource.PHONEPE_UPI else ExpenseSource.OTHER_UPI
                 } else null
             }
-            f.contains("phonepe") || s.contains("phonepe") || b.contains("via phonepe") -> {
+            f.contains("phonepe") || s.contains("phonepe") || b.contains("via phonepe") ||
+                b.contains("@ybl") || b.contains("@ibl") || b.contains("@axl") -> {
                 ExpenseSource.PHONEPE_UPI
+            }
+            s.contains("upi") || b.contains("upi ref") || b.contains("vpa") || b.contains("upi txn") ||
+                f.contains("hdfcbank") || f.contains("sbi.co.in") || f.contains("kotak") -> {
+                if (b.contains("phonepe")) ExpenseSource.PHONEPE_UPI
+                else if (b.contains("upi") || s.contains("upi") || ParserHelpers.extractVpa(b) != null) ExpenseSource.OTHER_UPI
+                else null
             }
             else -> null
         }

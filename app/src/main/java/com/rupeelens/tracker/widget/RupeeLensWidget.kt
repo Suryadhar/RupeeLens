@@ -260,9 +260,12 @@ class RefreshWidgetAction : ActionCallback {
         parameters: ActionParameters
     ) {
         val app = context.applicationContext as? RupeeLensApp
-        if (app != null && app.smsScanner.hasSmsPermission()) {
-            app.smsScanner.scanAndImport(app.repository, lookbackDays = 14)
-            app.preferences.setLastSmsSyncMillis(System.currentTimeMillis())
+        val token = app?.preferences?.getGmailAccessToken()
+        if (app != null && !token.isNullOrBlank()) {
+            val res = app.gmailClient.syncExpenseEmails(token, app.repository, lookbackDays = 30)
+            if (res.errorMessage == null) {
+                app.preferences.setLastGmailSyncMillis(System.currentTimeMillis())
+            }
         }
         WidgetUpdater.updateAll(context)
     }
